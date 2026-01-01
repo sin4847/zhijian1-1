@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>JSON → PPT 生成器</title>
+  <style>body{font-family:system-ui;margin:2rem}</style>
+  <!-- ① 引入 pyscript 最新版 -->
+  <link rel="stylesheet" href="https://pyscript.net/latest/pyscript.css"/>
+  <script defer src="https://pyscript.net/latest/pyscript.js"></script>
+</head>
+<body>
+  <h2>装配钳工培训 JSON → PPT 生成器</h2>
+  <input type="file" id="fileInput" accept=".json"/>
+  <button id="btn" disabled>生成并下载</button>
+  <py-script>
+from js import document, URL, Uint8Array
+import json
+import io
+from pptx import Presentation
+from pptx.util import Inches, Pt
+# ………… 把你原来的 create_ppt_advanced 函数整段粘到这里 …………
+# 只需把最后 prs.save(...) 改成内存写入即可：
+def create_ppt_from_json(json_str):
+    data = json.loads(json_str)
+    prs = Presentation()
+    # …… 你的完整逻辑 ……
+    # 最后不写硬盘，写内存
+    mem = io.BytesIO()
+    prs.save(mem)
+    mem.seek(0)
+    return mem.getvalue()
+
+@document.getElementById('btn').bind('click')
+async def generate(event):
+    files = document.getElementById('fileInput').files
+    if not files.length:
+        return
+    text = await files[0].text()
+    ppt_bytes = create_ppt_from_json(text)
+    blob = __new__(Blob([Uint8Array.new(ppt_bytes)], {'type':'application/vnd.openxmlformats-officedocument.presentationml.presentation'}))
+    url = URL.createObjectURL(blob)
+    a = document.createElement('a')
+    a.href = url
+    a.download = '装配钳工培训.pptx'
+    a.click()
+    URL.revokeObjectURL(url)
+
+document.getElementById('btn').disabled = False
+  </py-script>
+</body>
+</html>
